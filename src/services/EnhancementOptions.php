@@ -11,6 +11,9 @@ use arjanbrinkman\craftimageenhancer\models\Settings;
 /** Uses the same configured providers and model catalog as the editor. */
 class EnhancementOptions
 {
+    /** Still images accepted by the MCP image pipeline. */
+    public const SOURCE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     /** Credential-free discovery; a key's presence only determines provider availability. */
     public function all(): array
     {
@@ -53,7 +56,7 @@ class EnhancementOptions
             'aspectRatios' => EnhancementPolicy::RATIOS,
             'customRatios' => 'Positive integer A:B; exact dimensions must satisfy A:B. Local/enhancement ratios 1:4 to 4:1, expansion 1:3 to 3:1.',
             'capabilities' => ['crop' => true, 'padding' => class_exists(\Imagick::class), 'generativeExpansion' => class_exists(\Imagick::class) && $providers !== [], 'upscale' => 'Proportional Lanczos resampling; no claim of recovered factual detail.'],
-            'constraints' => ['sourceMimeTypes' => ['image/jpeg', 'image/png'], 'maxSourceBytes' => 52428800, 'maxOutputBytes' => 26214400, 'maxPixels' => ReformatHelper::MAX_PIXELS, 'minOutputEdge' => ReformatHelper::MIN_EDGE, 'maxEdge' => ReformatHelper::MAX_EDGE, 'maxInstructionsLength' => 2000],
+            'constraints' => ['sourceMimeTypes' => self::SOURCE_TYPES, 'maxSourceBytes' => 52428800, 'maxOutputBytes' => 26214400, 'maxPixels' => ReformatHelper::MAX_PIXELS, 'minOutputEdge' => ReformatHelper::MIN_EDGE, 'maxEdge' => ReformatHelper::MAX_EDGE, 'maxInstructionsLength' => 2000],
             'destinations' => ['sourceFolder' => 'A separate asset alongside the source when no target is supplied.', 'draftField' => 'Actual layout Assets field upload destination. Supply targetDraftId (element ID), siteId and field; nested entries also need ownerDraftId. Default append; replaceAssetId replaces only that selected relation.'],
             'requires' => ['A Craft user: a user-bound HTTP MCP token with content/full scope and upload capability, or a call made inside Craft (MCP Tools 1.8+ LocalClient, such as the AI assistant)', 'Use AI image tools and native source, volume, site and draft permissions', 'Craft queue worker', 'Imagick for padding, preserve-scene sizing and expansion'],
         ];

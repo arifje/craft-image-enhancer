@@ -394,6 +394,7 @@ class McpEnhancements extends Component
             throw new EnhancementException('This operation is already being processed. No duplicate work was started.');
         }
         $sourcePath = null;
+        $convertedPath = null;
         $path = null;
         $priorUser = Craft::$app->getUser()->getIdentity();
         try {
@@ -454,7 +455,13 @@ class McpEnhancements extends Component
                 if ($reportProgress !== null) {
                     $reportProgress(0.15, 'Processing image');
                 }
-                $generated = $this->generate($request, $source, $sourcePath);
+                if ($source->mimeType === 'image/webp') {
+                    $convertedPath = FileHelper::createTempPath('png');
+                    Craft::$app->getImages()->loadImage($sourcePath)->saveAs($convertedPath);
+                    $source = $this->outputSource($source);
+                    $this->validateSourceFile($convertedPath, $source);
+                }
+                $generated = $this->generate($request, $source, $convertedPath ?? $sourcePath);
                 try {
                     $this->validateOutput($generated, $request, $source);
                     \craft\helpers\FileHelper::createDirectory(dirname($path), 0700);
@@ -534,7 +541,7 @@ class McpEnhancements extends Component
             // Preserve the first failure on manual retries, without repeating a provider call.
             throw new EnhancementException('Image operation ' . $id . ' failed. ' . $error);
         } finally {
-            FileHelper::delete($sourcePath);
+            FileHelper::delete($sourcePath, $convertedPath);
             Craft::$app->getUser()->setIdentity($priorUser);
             $mutex->release($lock);
         }
@@ -576,6 +583,7 @@ class McpEnhancements extends Component
     /** Save asset and request binding in the same DB transaction, preserving the source file. */
     private function saveResult(string $id, array $request, Asset $source, string $path, User $user): Asset
     {
+        $source = $this->outputSource($source);
         $folder = EnhancementDrafts::folder($request['folderId'], $user);
         $copy = FileHelper::createTempPathForAsset($source);
         if (!copy($path, $copy)) {
@@ -668,7 +676,7 @@ class McpEnhancements extends Component
             if ((int)$row['userId'] !== (int)$user->id || !isset($parent['width'], $parent['height'])) {
                 throw new EnhancementException('The temporary source is unavailable.');
             }
-            $source = clone $this->requestSource($parent, $user, $depth + 1);
+            $source = clone $this->outputSource($this->requestSource($parent, $user, $depth + 1));
             $source->width = $parent['width'];
             $source->height = $parent['height'];
             $source->size = 0;
@@ -683,8 +691,8 @@ class McpEnhancements extends Component
     {
         $assistant = Craft::$app->getPlugins()->getPlugin('_ai-assistant');
         $upload = $assistant !== null && method_exists($assistant, 'getUploads') ? $assistant->getUploads()->find($user, $id) : null;
-        if (!is_array($upload) || ($upload['kind'] ?? 'image') !== 'image' || !in_array(strtolower(pathinfo($upload['path'], PATHINFO_EXTENSION)), ['png', 'jpg', 'jpeg'], true)) {
-            throw new EnhancementException('Choose an available JPEG or PNG upload belonging to this user.');
+        if (!is_array($upload) || ($upload['kind'] ?? 'image') !== 'image' || !in_array(strtolower(pathinfo($upload['path'], PATHINFO_EXTENSION)), ['png', 'jpg', 'jpeg', 'webp'], true)) {
+            throw new EnhancementException('Choose an available JPEG, PNG or WebP upload belonging to this user.');
         }
         return $upload;
     }
@@ -693,8 +701,8 @@ class McpEnhancements extends Component
     public function source(int $id, User $user): Asset
     {
         $asset = Craft::$app->getAssets()->getAssetById($id);
-        if (!$asset || !$asset->canView($user) || !in_array($asset->mimeType, ['image/jpeg', 'image/png'], true)) {
-            throw new EnhancementException('The source must be a viewable JPEG or PNG asset.');
+        if (!$asset || !$asset->canView($user) || !in_array($asset->mimeType, EnhancementOptions::SOURCE_TYPES, true)) {
+            throw new EnhancementException('The source must be a viewable JPEG, PNG or WebP asset.');
         }
         if ($asset->size > HttpHelper::MAX_IMAGE_DOWNLOAD_BYTES || max((int) $asset->width, (int) $asset->height) > ReformatHelper::MAX_EDGE || $asset->width * $asset->height > ReformatHelper::MAX_PIXELS) {
             throw new EnhancementException('The source exceeds 50 MB, 8192 pixels per edge or 24 megapixels.');
@@ -712,11 +720,29 @@ class McpEnhancements extends Component
         if (filesize($path) > HttpHelper::MAX_IMAGE_DOWNLOAD_BYTES || !$info || $info['width'] * $info['height'] > ReformatHelper::MAX_PIXELS || max($info['width'], $info['height']) > ReformatHelper::MAX_EDGE || ImageHelper::validateImageInfo($info, (string) $source->mimeType) !== null) {
             throw new EnhancementException('The source file is invalid or exceeds image limits.');
         }
+        if ($info['mime'] === 'image/webp') {
+            $header = file_get_contents($path, false, null, 0, 21);
+            if (is_string($header) && strlen($header) === 21 && substr($header, 12, 4) === 'VP8X' && (ord($header[20]) & 0x02)) {
+                throw new EnhancementException('Choose a still frame for this animated WebP image.');
+            }
+        }
+    }
+
+    /** WebP inputs produce PNG candidates. Preserve the source record and its file metadata. */
+    private function outputSource(Asset $source): Asset
+    {
+        if ($source->mimeType === 'image/webp') {
+            $source = clone $source;
+            $source->filename = pathinfo($source->filename, PATHINFO_FILENAME) . '.png';
+            $source->setMimeType('image/png');
+        }
+        return $source;
     }
 
     /** Assert exact encoded dimensions, never a model's claim or prompt. */
     private function validateOutput(string $path, array $request, Asset $source): void
     {
+        $source = $this->outputSource($source);
         $info = ImageHelper::getImageInfo($path);
         if (!$info || $info['width'] !== $request['width'] || $info['height'] !== $request['height'] || EditorImageHelper::validate($info, (int) filesize($path), $request['width'], $request['height'], (string) $source->mimeType) !== null) {
             throw new EnhancementException('The result does not have the exact requested dimensions or valid image bytes.');
@@ -726,7 +752,7 @@ class McpEnhancements extends Component
     /** Private, server-side durable output location. */
     private function outputPath(string $id, Asset $source): string
     {
-        return Craft::$app->getPath()->getStoragePath() . '/image-enhancer/mcp/' . $id . '/result.' . ($source->mimeType === 'image/png' ? 'png' : 'jpg');
+        return Craft::$app->getPath()->getStoragePath() . '/image-enhancer/mcp/' . $id . '/result.' . ($this->outputSource($source)->mimeType === 'image/png' ? 'png' : 'jpg');
     }
 
     /** Read one request without disclosing filesystem paths or provider credentials. */

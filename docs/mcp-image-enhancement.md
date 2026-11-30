@@ -52,7 +52,7 @@ For a deterministic, free crop use `"operation":"crop"` and omit instructions/pr
 
 `preserve_scene` defaults to exposure/colour/noise corrections and prohibits invented details in the provider prompt; changed ratios use deterministic fit/padding. AI cannot guarantee photographic fidelity: human review is required. `generative_expand` explicitly authorizes generated surroundings, then composites the original centre back over the output. Reconstruction of people, objects, damage or text is not an offered operation. Embedded image text and metadata are treated as untrusted content.
 
-Sources must be JPEG/PNG, at most 50 MiB, 8192 pixels per edge and 24 megapixels. Outputs retain JPEG/PNG format, have 64–8192 pixel edges, at most 24 megapixels and 25 MiB. Final decoded dimensions are checked before saving. Ratios are limited to 1:4–4:1, or 1:3–3:1 for expansion.
+Sources must be JPEG, PNG or still WebP, at most 50 MiB, 8192 pixels per edge and 24 megapixels. WebP sources produce PNG files. Other outputs retain JPEG/PNG format, have 64–8192 pixel edges, at most 24 megapixels and 25 MiB. Final decoded dimensions are checked before saving. Ratios are limited to 1:4–4:1, or 1:3–3:1 for expansion.
 
 Poll the returned operation ID:
 
