@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.8.2 - 2026-11-30
+
+- Accept still WebP files from private assistant uploads and existing assets. Image operations use a temporary PNG and preserve the original file.
+
 ## 3.8.1 - 2026-11-21
 
 - Show bounded, redacted provider rejection reasons, error codes, parameters and request IDs in MCP failures and Craft queue details.
