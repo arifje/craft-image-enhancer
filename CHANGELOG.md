@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.3 - 2026-12-08
+
+- Say plainly when an image operation cannot write in `storage/image-enhancer` or the temporary folder, which happens when the queue runs as another system user than the website. The message names the folder and the system user, and the check runs before the provider is called, so no paid request is lost on it.
+- Write the real cause of an unexpected processing failure to the server log. The tool answer still only shows the error type.
+
 ## 3.8.2 - 2026-11-30
 
 - Accept still WebP files from private assistant uploads and existing assets. Image operations use a temporary PNG and preserve the original file.

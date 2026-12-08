@@ -12,6 +12,7 @@ use arjanbrinkman\craftimageenhancer\helpers\ImageHelper;
 use arjanbrinkman\craftimageenhancer\helpers\McpQueueStatus;
 use arjanbrinkman\craftimageenhancer\helpers\ProviderErrorDetails;
 use arjanbrinkman\craftimageenhancer\helpers\ReformatHelper;
+use arjanbrinkman\craftimageenhancer\helpers\StorageAccess;
 use arjanbrinkman\craftimageenhancer\ImageEnhancer;
 use arjanbrinkman\craftimageenhancer\jobs\McpEnhancementJob;
 use arjanbrinkman\craftimageenhancer\mcp\Access;
@@ -424,6 +425,13 @@ class McpEnhancements extends Component
                     $this->update($id, ['status' => 'uncertain', 'error' => 'Processing was interrupted without a durable result. The provider may have charged. Review before submitting a new idempotencyKey; no automatic paid retry was made.']);
                     throw new EnhancementException('Processing was interrupted without a durable result. No potentially charged provider request was repeated.');
                 }
+                // A queue that runs as another system user than the website cannot write here.
+                // Say so before a paid provider request is made.
+                $storagePath = Craft::$app->getPath()->getStoragePath();
+                $blocked = StorageAccess::blocked(dirname($path), Craft::$app->getPath()->getTempPath(false) . DIRECTORY_SEPARATOR . FileHelper::TEMP_DIRECTORY);
+                if ($blocked !== null) {
+                    throw new EnhancementException(StorageAccess::message($blocked, $storagePath, StorageAccess::processUser()));
+                }
                 // Recheck destination/ownership before incurring AI cost. A field relation conflict
                 // is handled after generation so a completed image is never thrown away.
                 if ($request['targetDraftId'] !== null) {
@@ -538,6 +546,11 @@ class McpEnhancements extends Component
                 $this->update($id, ['status' => $path !== null && is_file($path) ? 'storage_failed' : 'failed', 'error' => $error]);
             }
             Craft::warning('ImageEnhancer MCP ' . $id . ': ' . $error, __METHOD__);
+            if (!$e instanceof EnhancementException && HttpHelper::getStatusCode($e) === null && !$this->isTransferError($e)) {
+                // The tool answer hides this message. Keep it in the server log, where the cause can be found.
+                // Provider and connection errors are left out: their messages can hold keys or signed URLs.
+                Craft::error('ImageEnhancer MCP ' . $id . ' cause: ' . get_class($e) . ': ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')', __METHOD__);
+            }
             // Preserve the first failure on manual retries, without repeating a provider call.
             throw new EnhancementException('Image operation ' . $id . ' failed. ' . $error);
         } finally {
@@ -809,6 +822,18 @@ class McpEnhancements extends Component
         Craft::$app->getDb()->createCommand()->update(Schema::TABLE, $values, ['requestId' => $id])->execute();
     }
 
+    /** Whether a connection to a remote service failed somewhere in the exception chain. */
+    private function isTransferError(Throwable $e): bool
+    {
+        for ($current = $e; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof TransferException) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Only intentionally safe messages cross the tool boundary. */
     private function safeError(Throwable $e, string $fallback, array $redactions = []): string
     {
@@ -827,10 +852,8 @@ class McpEnhancements extends Component
             $details = ProviderErrorDetails::describe($e, $redactions);
             return 'HTTP ' . $status . '. ' . $hint . ($details !== '' ? ' ' . $details . '.' : ' The service returned no usable structured error details.') . ' No automatic paid retry was made.';
         }
-        for ($current = $e; $current !== null; $current = $current->getPrevious()) {
-            if ($current instanceof TransferException) {
-                return 'Connection error or timeout. The remote outcome is unknown; no automatic paid retry was made.';
-            }
+        if ($this->isTransferError($e)) {
+            return 'Connection error or timeout. The remote outcome is unknown; no automatic paid retry was made.';
         }
 
         // Exception messages may contain signed URLs, credentials or local paths.

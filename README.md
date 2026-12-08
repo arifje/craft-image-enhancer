@@ -16,6 +16,10 @@ You need an OpenAI API key to analyze images. AI enhancement also requires an AP
 
 Image Enhancer 3.3 adds optional MCP discovery, queued enhancement and read-only status tools. Agents can produce exact-size separate assets and attach them to explicitly selected unpublished drafts, with permission checks, conflict detection and idempotent retries. The operation `enhance` does what the Enhance button does: it uses the site's own enhancement prompt and tuning levels to make a picture clearer without changing what is in it, and keeps the picture's ratio. To get a clearer picture in another ratio, change the ratio with `crop` or `generative_expand` and run `enhance` on the result. See [MCP configuration, examples and limitations](docs/mcp-image-enhancement.md). Updating to 3.3 requires `php craft up` and a queue-worker restart. MCP responses distinguish the durable `operationId` from the actual Craft `queueJobId`; legacy `requestId`/`jobId` aliases remain supported. Read-only status separates native queue execution/progress from image checkpoints and draft attachment outcomes. Missing queue rows never imply successful output. Provider failures include redacted rejection details and request IDs, plus model and image-size context, in both MCP status and Craft queue details. Craft GC compacts completed request details after 30 days while preserving idempotency/provenance and recoverable work.
 
+### The queue must run as the website's system user
+
+Image operations keep their results in `storage/image-enhancer`, a folder only its owner may open. When the queue runs as another system user than the website (for example `php craft queue/listen` started from your own shell), it cannot write there. The operation then fails before the provider is called, with a message that names the folder and the system user. Run the queue as the website's user, for example `sudo -u www-data php craft queue/listen`, and submit the operation again.
+
 ## Permissions
 
 Non-admin users need the **Image Enhancer → Use AI image tools** permission (`craft-image-enhancer:use-ai-tools`) to use the Enhance modal, the upload requirement assistant, and the AI action endpoints. Grant it to the relevant user groups after upgrading to 1.20.0. Replacing a file with a kept preview additionally requires Craft's own **Replace files** (and, for other users' uploads, **Replace files uploaded by other users**) permission on the volume. The notification test actions and runtime settings are admin-only.
@@ -210,6 +214,7 @@ node tests/editor-session.js
 Static analysis includes analysis-only contracts for optional MCP Tools and AI Assistant integrations. Native Craft probes still require their guarded external test site; missing bootstrap files fail explicitly.
 
 - `tests/mcp-safe-errors.php`: durable error classification, wrapped HTTP failures, uncertain transport outcomes and suppression of sensitive request/response details.
+- `tests/storage-access.php`: an unwritable storage folder is found and named in the failure message.
 - `tests/jobs-helpers.php`: score parsing, face boxes, file-size targets, retry classification, and download host checks.
 - `tests/settings-validation.php`: settings validation rules.
 
