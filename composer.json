@@ -2,7 +2,7 @@
   "name": "arjan-brinkman/craft-image-enhancer",
   "description": "Checks, enhances, and anonymizes image assets with AI and local image tooling.",
   "type": "craft-plugin",
-  "version": "3.8.3",
+  "version": "3.9.0",
   "require": {
     "php": "^8.2",
     "craftcms/cms": "^5.11.0"
@@ -33,6 +33,7 @@
       "@php tests/controllers-security.php",
       "@php tests/editor-images.php",
       "@php tests/reformat-geometry.php",
+      "@php tests/custom-edit-presets.php",
       "@php tests/openai-models.php",
       "@php tests/settings-validation.php",
       "@php tests/jobs-helpers.php",

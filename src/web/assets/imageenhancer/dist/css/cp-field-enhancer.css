@@ -591,3 +591,35 @@
 .image-enhancer-cp-single img[hidden] {
 	display: none;
 }
+
+/* Custom edit quick-edit presets */
+.image-enhancer-cp-edit-presets-wrap {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 12px;
+}
+
+.image-enhancer-cp-edit-presets-wrap[hidden] {
+	display: none;
+}
+
+.image-enhancer-cp-edit-presets-label {
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.image-enhancer-cp-edit-presets-label span {
+	font-weight: 400;
+	color: var(--light-text-color, #596673);
+}
+
+.image-enhancer-cp-edit-presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.image-enhancer-cp-edit-presets .btn.active {
+	background: var(--gray-500, #596673);
+	color: var(--white, #fff);
+}

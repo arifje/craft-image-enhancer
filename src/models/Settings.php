@@ -516,6 +516,63 @@ PROMPT;
         ];
     }
 
+    /**
+     * One-click instructions for the control panel's Custom edit. Editors can combine several
+     * and add their own text; the combined text is sent as the custom edit prompt.
+     *
+     * @return array<int, array{value: string, label: string, prompt: string}>
+     */
+    public static function customEditPresetOptions(): array
+    {
+        return [
+            [
+                'value' => 'remove-logos',
+                'label' => 'Remove logos & watermarks',
+                'prompt' => 'Remove every logo, watermark, channel or broadcaster bug and overlaid icon. Fill the cleared areas with the surrounding background so they blend in invisibly.',
+            ],
+            [
+                'value' => 'remove-text',
+                'label' => 'Remove text & captions',
+                'prompt' => 'Remove all overlaid text: captions, subtitles, lower thirds, titles, timestamps and hashtags. Fill the cleared areas naturally from the surrounding image. Keep text that is physically part of the scene, such as signs or print on clothing.',
+            ],
+            [
+                'value' => 'remove-screenshot-ui',
+                'label' => 'Remove screenshot UI',
+                'prompt' => 'This image is a screenshot of a photo or video. Remove all interface elements on and around it: status bar, app bars, buttons, icons, usernames, profile pictures, like and comment counters, progress bars and black borders. Keep only the photo itself and fill the uncovered areas naturally.',
+            ],
+            [
+                'value' => 'remove-background-people',
+                'label' => 'Remove background people',
+                'prompt' => 'Remove the people in the background who are not the main subject, and fill their areas with a natural continuation of the background. Keep the main subject or subjects exactly as they are.',
+            ],
+            [
+                'value' => 'remove-clutter',
+                'label' => 'Clean up clutter',
+                'prompt' => 'Remove small distracting objects from the background, such as litter, cables, stray objects and blemishes on walls. Keep the main subject and the layout of the scene unchanged.',
+            ],
+            [
+                'value' => 'reduce-glare',
+                'label' => 'Reduce glare & reflections',
+                'prompt' => 'Reduce glare, lens flare and unwanted reflections, for example on glasses, windows or screens. Do not change anything else.',
+            ],
+            [
+                'value' => 'fix-lighting',
+                'label' => 'Fix lighting',
+                'prompt' => 'Balance the exposure and white balance: brighten areas that are too dark, recover highlights that are too bright and remove colour casts, so the photo looks naturally lit. Do not change the content.',
+            ],
+            [
+                'value' => 'restore-photo',
+                'label' => 'Restore old photo',
+                'prompt' => 'Restore this old or damaged photo: remove scratches, dust, creases, stains and tears, and reduce fading. Do not reinvent faces or details that are not visible.',
+            ],
+            [
+                'value' => 'background-blur',
+                'label' => 'Soft background blur',
+                'prompt' => 'Add a soft, natural background blur (shallow depth of field) behind the main subject. Keep the main subject sharp and unchanged.',
+            ],
+        ];
+    }
+
     public function getEffectiveCreativeEnhancementPrompt(): string
     {
         $prompt = trim($this->creativeEnhancementPrompt);

@@ -202,3 +202,7 @@
 .ie-modal .ie-comparison-original { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; background: var(--ie-stage); pointer-events: none; }
 .ie-comparison-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: white; box-shadow: 0 0 0 1px #0006; transform: translateX(-1px); pointer-events: none; }
 @media (max-width: 600px) { .ie-comparison-bar { gap: 5px; padding: 4px 6px; font-size: 10px; } .ie-toolbar { padding: 7px 5px; } .ie-separator { margin: 0 3px; } }
+.ie-modal .ie-ai-panel .image-enhancer-cp-edit-presets-label { color: var(--ie-text); font-size: 11px; }
+.ie-modal .ie-ai-panel .image-enhancer-cp-edit-presets-label span { color: var(--ie-muted); }
+.ie-modal .ie-ai-panel .image-enhancer-cp-edit-presets .btn { padding: 5px 9px; font-size: 11px; }
+.ie-modal .ie-ai-panel .image-enhancer-cp-edit-presets .btn.active { background: var(--ie-submit) !important; border-color: var(--ie-submit-border); color: var(--ie-submit-text); }

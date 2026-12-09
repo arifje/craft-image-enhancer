@@ -19,6 +19,7 @@
 		xAiImageEnhancementModel: 'grok-imagine-image-quality',
 		googleImageEnhancementModel: 'gemini-3.1-flash-image',
 		allowedFieldHandles: [],
+		customEditPresets: [],
 		allowedFieldLayoutElements: [],
 		routes: {
 			uploadAssistant: 'craft-image-enhancer/upload-assistant/upload',
@@ -724,7 +725,11 @@
 				'    <label><span>Model</span><select data-model></select></label>',
 				'  </div>',
 				'  <div class="image-enhancer-cp-custom-edit" data-custom-edit-panel hidden>',
-				'    <label for="image-enhancer-custom-prompt">Custom edit instructions</label>',
+				'    <div class="image-enhancer-cp-edit-presets-wrap" data-edit-presets-wrap hidden>',
+				'      <span class="image-enhancer-cp-edit-presets-label" id="image-enhancer-edit-presets-label">Quick edits <span>(combine as many as you need)</span></span>',
+				'      <div class="image-enhancer-cp-edit-presets" role="group" aria-labelledby="image-enhancer-edit-presets-label" data-edit-presets></div>',
+				'    </div>',
+				'    <label for="image-enhancer-custom-prompt" data-custom-prompt-label>Custom edit instructions</label>',
 				'    <textarea id="image-enhancer-custom-prompt" class="text fullwidth" rows="3" maxlength="4000" placeholder="For example: Flip the image horizontally, or remove all persons." data-custom-prompt></textarea>',
 				'    <p>Only the requested edit is applied. The original dimensions and unrelated content are preserved where possible.</p>',
 				'  </div>',
@@ -828,6 +833,11 @@
 			this.cancelCustomEditButton = root.querySelector('[data-cancel-custom-edit]');
 			this.customEditPanel = root.querySelector('[data-custom-edit-panel]');
 			this.customPromptInput = root.querySelector('[data-custom-prompt]');
+			this.editPresetsWrap = root.querySelector('[data-edit-presets-wrap]');
+			this.editPresets = root.querySelector('[data-edit-presets]');
+			this.customPromptLabel = root.querySelector('[data-custom-prompt-label]');
+			this.selectedEditPresets = new Set();
+			this.setupEditPresets();
 			this.openFormatButton = root.querySelector('[data-open-format]');
 			this.applyFormatButton = root.querySelector('[data-apply-format]');
 			this.cancelFormatButton = root.querySelector('[data-cancel-format]');
@@ -1297,6 +1307,64 @@
 			}
 		}
 
+		setupEditPresets() {
+			const presets = Array.isArray(config.customEditPresets) ? config.customEditPresets : [];
+			if (!presets.length) {
+				return;
+			}
+			for (const preset of presets) {
+				const button = document.createElement('button');
+				button.type = 'button';
+				button.className = 'btn small';
+				button.textContent = preset.label;
+				// The tooltip shows the full instruction; the label stays the accessible name.
+				button.title = preset.prompt;
+				button.setAttribute('aria-label', preset.label);
+				button.dataset.editPreset = preset.value;
+				button.setAttribute('aria-pressed', 'false');
+				button.addEventListener('click', () => this.toggleEditPreset(preset.value));
+				this.editPresets.append(button);
+			}
+			this.editPresetsWrap.hidden = false;
+			this.customPromptLabel.textContent = 'Your own instructions (optional with a quick edit)';
+		}
+
+		toggleEditPreset(value) {
+			if (this.selectedEditPresets.has(value)) {
+				this.selectedEditPresets.delete(value);
+			} else {
+				this.selectedEditPresets.add(value);
+			}
+			this.renderEditPresets();
+			this.clearError();
+		}
+
+		renderEditPresets() {
+			for (const button of this.editPresets.querySelectorAll('[data-edit-preset]')) {
+				const active = this.selectedEditPresets.has(button.dataset.editPreset);
+				button.classList.toggle('active', active);
+				button.setAttribute('aria-pressed', String(active));
+			}
+		}
+
+		clearEditPresets() {
+			this.selectedEditPresets.clear();
+			this.renderEditPresets();
+		}
+
+		// The selected quick edits (in list order) followed by the editor's own text.
+		composeCustomPrompt() {
+			const presets = Array.isArray(config.customEditPresets) ? config.customEditPresets : [];
+			const parts = presets
+				.filter((preset) => this.selectedEditPresets.has(preset.value))
+				.map((preset) => preset.prompt);
+			const ownText = this.customPromptInput.value.trim();
+			if (ownText) {
+				parts.push(ownText);
+			}
+			return parts.join('\n');
+		}
+
 		startCustomEditMode(preservePrompt = false) {
 			if (this.uploadRepair) {
 				return;
@@ -1308,13 +1376,14 @@
 			this.hideFormatMode();
 			if (!preservePrompt) {
 				this.customPromptInput.value = '';
+				this.clearEditPresets();
 			}
 			this.isCustomEditMode = true;
 			this.customEditPanel.hidden = false;
 			this.providerControls.hidden = !config.providerChoiceEnabled;
 			this.setActionState('customEdit');
 			this.setStatus('', false);
-			this.customPromptInput.focus();
+			(this.editPresets.querySelector('[data-edit-preset]') || this.customPromptInput).focus();
 		}
 
 		cancelCustomEditMode() {
@@ -1333,6 +1402,7 @@
 			this.customEditPanel.hidden = true;
 			if (clearPrompt) {
 				this.customPromptInput.value = '';
+				this.clearEditPresets();
 			}
 			this.providerControls.hidden = !config.providerChoiceEnabled;
 		}
@@ -1342,9 +1412,14 @@
 				return;
 			}
 
-			const customPrompt = this.customPromptInput.value.trim();
+			const customPrompt = this.composeCustomPrompt();
 			if (!customPrompt) {
-				this.showError(new Error('Enter instructions for the custom edit.'));
+				this.showError(new Error(this.editPresetsWrap.hidden ? 'Enter instructions for the custom edit.' : 'Choose a quick edit or enter instructions for the custom edit.'));
+				this.customPromptInput.focus();
+				return;
+			}
+			if (customPrompt.length > 4000) {
+				this.showError(new Error('The combined instructions are too long. Choose fewer quick edits or shorten your text.'));
 				this.customPromptInput.focus();
 				return;
 			}

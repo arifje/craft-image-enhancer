@@ -321,6 +321,7 @@ class ImageEnhancer extends Plugin
             ],
             'videoProviderOptions' => $videoService->getAvailableProviderOptions($settings),
             'videoModelOptions' => AiVideoGenerationService::modelOptions(),
+            'customEditPresets' => Settings::customEditPresetOptions(),
             'routes' => [
                 'uploadAssistant' => 'craft-image-enhancer/upload-assistant/upload',
                 'uploadLocalRepair' => 'craft-image-enhancer/upload-assistant/local-repair',

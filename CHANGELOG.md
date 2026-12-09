@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.0 - 2026-12-09
+
+- Add quick edits to Custom edit: one-click presets to remove logos and watermarks, overlaid text and captions, screenshot interface elements or background people, clean up clutter, reduce glare, fix lighting, restore an old photo, or add a soft background blur. Combine several and add your own instructions; the presets only describe the edit, the provider and approval flow are unchanged.
+
 ## 3.8.3 - 2026-12-08
 
 - Say plainly when an image operation cannot write in `storage/image-enhancer` or the temporary folder, which happens when the queue runs as another system user than the website. The message names the folder and the system user, and the check runs before the provider is called, so no paid request is lost on it.
