@@ -20,6 +20,8 @@
 		googleImageEnhancementModel: 'gemini-3.1-flash-image',
 		allowedFieldHandles: [],
 		customEditPresets: [],
+		enhancePromptUrl: null,
+		enhancePromptLinkLabel: 'Edit Enhance prompt',
 		allowedFieldLayoutElements: [],
 		routes: {
 			uploadAssistant: 'craft-image-enhancer/upload-assistant/upload',
@@ -789,6 +791,7 @@
 				'    <div class="image-enhancer-cp-actions">',
 				'      <button type="button" class="btn submit image-enhancer-cp-is-hidden" data-local-repair>Resize locally</button>',
 				'      <button type="button" class="btn submit" data-enhance>Enhance</button>',
+				'      <a class="image-enhancer-cp-prompt-link image-enhancer-cp-is-hidden" target="_blank" rel="noopener" data-enhance-prompt-link></a>',
 				'      <button type="button" class="btn image-enhancer-cp-is-hidden" data-open-quick-actions>Quick actions</button>',
 				'      <button type="button" class="btn" data-open-custom-edit>Custom edit</button>',
 				'      <button type="button" class="btn" data-open-format>Change format</button>',
@@ -833,6 +836,12 @@
 			this.enhanceButton = root.querySelector('[data-enhance]');
 			this.customEditButton = root.querySelector('[data-open-custom-edit]');
 			this.quickActionsButton = root.querySelector('[data-open-quick-actions]');
+			this.enhancePromptLink = root.querySelector('[data-enhance-prompt-link]');
+			if (config.enhancePromptUrl) {
+				this.enhancePromptLink.href = config.enhancePromptUrl;
+				this.enhancePromptLink.textContent = config.enhancePromptLinkLabel;
+				this.enhancePromptLink.title = 'Opens the Image Enhancer utility in a new tab';
+			}
 			this.applyCustomEditButton = root.querySelector('[data-apply-custom-edit]');
 			this.cancelCustomEditButton = root.querySelector('[data-cancel-custom-edit]');
 			this.customEditPanel = root.querySelector('[data-custom-edit-panel]');
@@ -2498,6 +2507,7 @@
 				this.toggleButton(this.enhanceButton, state !== 'idle');
 				this.toggleButton(this.customEditButton, true);
 				this.toggleButton(this.quickActionsButton, true);
+				this.toggleButton(this.enhancePromptLink, true);
 				this.toggleButton(this.applyCustomEditButton, true);
 				this.toggleButton(this.cancelCustomEditButton, true);
 				this.toggleButton(this.openFormatButton, true);
@@ -2523,6 +2533,7 @@
 			this.toggleButton(this.enhanceButton, state !== 'idle');
 			this.toggleButton(this.customEditButton, state !== 'idle');
 			this.toggleButton(this.quickActionsButton, state !== 'idle' || !this.hasQuickActions);
+			this.toggleButton(this.enhancePromptLink, state !== 'idle' || !config.enhancePromptUrl);
 			this.toggleButton(this.applyCustomEditButton, state !== 'customEdit');
 			this.toggleButton(this.cancelCustomEditButton, state !== 'customEdit');
 			this.toggleButton(this.openFormatButton, state !== 'idle');

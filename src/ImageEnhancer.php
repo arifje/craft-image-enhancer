@@ -30,6 +30,7 @@ use craft\events\RegisterUserPermissionsEvent;
 use craft\events\TemplateEvent;
 use craft\fields\Assets as AssetsField;
 use craft\helpers\Json;
+use craft\helpers\UrlHelper;
 use craft\services\Elements;
 use craft\services\Gc;
 use craft\services\UserPermissions;
@@ -322,6 +323,11 @@ class ImageEnhancer extends Plugin
             'videoProviderOptions' => $videoService->getAvailableProviderOptions($settings),
             'videoModelOptions' => AiVideoGenerationService::modelOptions(),
             'customEditPresets' => Settings::customEditPresetOptions(),
+            // Shortcut to the prompt override on the Utility page, for users who can open that utility.
+            'enhancePromptUrl' => $user->can('utility:' . QualityCheckUtility::id())
+                ? UrlHelper::cpUrl('utilities/' . QualityCheckUtility::id()) . '#creativeEnhancementPromptOverride-field'
+                : null,
+            'enhancePromptLinkLabel' => $user->admin ? 'Edit Enhance prompt' : 'View Enhance prompt',
             'routes' => [
                 'uploadAssistant' => 'craft-image-enhancer/upload-assistant/upload',
                 'uploadLocalRepair' => 'craft-image-enhancer/upload-assistant/local-repair',

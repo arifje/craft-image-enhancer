@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.11.0 - 2026-12-10
+
+- Add an **Edit Enhance prompt** link below the Enhance button in the Image Enhancer window. It opens **Utilities → Image Enhancer** in a new tab at the AI enhancement prompt override. Only users who can open that utility see the link; users who are not admins see **View Enhance prompt** because only admins can change the override.
+
 ## 3.10.0 - 2026-12-10
 
 - Split Quick actions from Custom edit. **Quick actions** is its own button with only the preset buttons and an **Apply quick action** button; **Custom edit** shows only your own instruction field. The two are never combined in one request.

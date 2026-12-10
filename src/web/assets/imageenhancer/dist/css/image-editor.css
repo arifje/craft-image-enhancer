@@ -121,6 +121,8 @@
 .ie-modal .ie-ai-panel .image-enhancer-cp-custom-edit, .ie-modal .ie-ai-panel .image-enhancer-cp-video { padding: 10px 0; background: none; border: 0; }
 .ie-modal .ie-ai-panel p { color: var(--ie-muted); font-size: 11px; }
 .ie-modal .ie-ai-panel .image-enhancer-cp-actions { display: flex; flex-direction: column; gap: 7px; align-items: stretch; margin-top: 18px; }
+.ie-modal .ie-ai-panel .image-enhancer-cp-prompt-link { order: 0; align-self: flex-end; margin: -3px 2px 3px; color: var(--ie-muted); font-size: 11px; text-decoration: underline; }
+.ie-modal .ie-ai-panel .image-enhancer-cp-prompt-link:hover { color: var(--ie-text); }
 .ie-modal .ie-ai-panel .btn { background: var(--ie-button); color: var(--ie-text); border: 1px solid var(--ie-button-border); border-radius: 5px; padding: 8px 12px; height: auto; text-align: center; box-shadow: none; }
 .ie-modal .ie-ai-panel .btn.submit { background: var(--ie-submit) !important; border-color: var(--ie-submit-border); color: var(--ie-submit-text); }
 .ie-modal .image-enhancer-cp-stage { flex: 1; min-height: 0; margin: 0; padding: 20px; display: grid; align-items: center; border-radius: 0; background: var(--ie-stage); overflow: auto; }

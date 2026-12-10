@@ -592,6 +592,13 @@
 	display: none;
 }
 
+/* Shortcut to the Enhance prompt on the Utility page; last in the footer row */
+.image-enhancer-cp-prompt-link {
+	order: 99;
+	align-self: center;
+	font-size: 12px;
+}
+
 /* Quick actions (shown instead of the Custom edit text box) */
 .image-enhancer-cp-edit-presets-wrap {
 	display: grid;

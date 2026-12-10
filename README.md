@@ -31,7 +31,7 @@ Configure the plugin from the Craft control panel plugin settings.
 ### General
 
 - **Run quality check on upload**: Admins can turn upload analysis on or off from **Utilities → Image Enhancer**. This runtime toggle is stored in the database instead of project config, so it can be changed directly on production without a code deploy.
-- **Runtime prompt overrides**: Admins can override the AI enhancement prompt and face blur detection prompt from **Utilities → Image Enhancer**. Leave an override empty to use the plugin settings/default prompt. These overrides are stored in the database and take effect immediately on production.
+- **Runtime prompt overrides**: Admins can override the AI enhancement prompt and face blur detection prompt from **Utilities → Image Enhancer**. The **Edit Enhance prompt** link below the Enhance button in the Image Enhancer window opens that field in a new tab (shown only to users who can open the utility). Leave an override empty to use the plugin settings/default prompt. These overrides are stored in the database and take effect immediately on production.
 
 ### ChatGPT
 
