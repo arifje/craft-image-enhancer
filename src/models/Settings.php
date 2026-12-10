@@ -106,7 +106,10 @@ class Settings extends Model
   "output_goal": "The output must keep the same dimensions, crop, framing, composition, perspective, and visual content. It should be indistinguishable from the original except for mild technical cleanup."
 }
 PROMPT;
-    public const DEFAULT_CREATIVE_ENHANCEMENT_PROMPT = <<<'PROMPT'
+    /**
+     * The default prompt up to 3.9.0. A stored copy of it is upgraded to the current default.
+     */
+    public const PREVIOUS_CREATIVE_ENHANCEMENT_PROMPT = <<<'PROMPT'
 Enhance this real-world image, which may be a photograph, video still, screenshot, frame capture, or otherwise blurry or low-quality source. Create an ultra-clear, realistic result with maximum useful clarity while fully preserving the original content. Remove blur, noise, grain, color fading, and compression artifacts where this can be done without guessing, fabricating, or changing the scene.
 
 Restore sharp focus and realistic detail only from details that are already visible in the original image. Refine natural micro-details in skin texture, hair strands, fabric textures, objects, and background surfaces, but do not invent missing detail, reconstruct uncertain areas, or add new texture that was not visibly supported by the source.
@@ -116,6 +119,19 @@ Preserve the exact identity, proportions, and natural appearance of every visibl
 Correct color balance to restore natural skin tones and accurate colors while maintaining the original atmosphere. Improve lighting, dynamic range, and contrast subtly to add depth and realism without changing the direction of the light, time of day, mood, or scene context.
 
 Preserve the original crop, dimensions, framing, composition, camera angle, perspective, pose, facial expression, background elements, text, objects, clothing, hands, and overall mood. Do not add, remove, replace, reposition, uncrop, extend, stylize, beautify, smooth into a plastic look, or create artificial sharpening halos. The output should look like the same image, technically cleaned up and clearer, not a creative reinterpretation.
+PROMPT;
+    public const DEFAULT_CREATIVE_ENHANCEMENT_PROMPT = <<<'PROMPT'
+Enhance this real-world image, which may be a photograph, video still, screenshot, frame capture, or otherwise blurry or low-quality source. Create an ultra-clear, realistic result with maximum useful clarity while fully preserving the original content. Remove blur, noise, grain, color fading, and compression artifacts where this can be done without guessing, fabricating, or changing the scene.
+
+Remove overlays that were added on top of the picture and are not part of the real scene: captions, subtitles, lower thirds, titles, watermarks, logos, channel or broadcaster bugs, stickers, emoji, timestamps, hashtags, and screenshot or app interface elements. Fill each cleared area with the surrounding image so it blends in invisibly. Keep text and logos that physically exist in the scene, such as signs, shop fronts, products, packaging, vehicles, and print on clothing.
+
+Restore sharp focus and realistic detail only from details that are already visible in the original image. Refine natural micro-details in skin texture, hair strands, fabric textures, objects, and background surfaces, but do not invent missing detail, reconstruct uncertain areas, or add new texture that was not visibly supported by the source.
+
+Preserve the exact identity, proportions, and natural appearance of every visible person. Hard rule: do not alter facial structure, facial features, expression, hairstyle, hairline, facial hair, skin texture, body shape, pose, clothing, age, or identity in any way. The face must remain the same person as in the original image, only clearer where the original detail supports it. If a face is blurry, occluded, motion-blurred, compressed, or low resolution, keep uncertain facial features uncertain instead of creating a new face. Do not use outside knowledge, celebrity recognition, or assumptions to make a blurry face look like a known person.
+
+Correct color balance to restore natural skin tones and accurate colors while maintaining the original atmosphere. Improve lighting, dynamic range, and contrast subtly to add depth and realism without changing the direction of the light, time of day, mood, or scene context.
+
+Preserve the original crop, dimensions, framing, composition, camera angle, perspective, pose, facial expression, background elements, text that is physically part of the scene, objects, clothing, hands, and overall mood. Apart from removing overlays as described above, do not add, remove, replace, reposition, uncrop, extend, stylize, beautify, smooth into a plastic look, or create artificial sharpening halos. The output should look like the same image, technically cleaned up and clearer, not a creative reinterpretation.
 PROMPT;
     public const DEFAULT_FACE_BLUR_DETECTION_PROMPT = <<<'PROMPT'
 Detect every visible human face/head area that should be anonymized. Include blurry, motion-blurred, low-resolution, side-view, profile, background, partially occluded, and cropped faces. Do not identify anyone. Return only valid JSON with this exact shape: {"faces":[{"x":0,"y":0,"width":100,"height":100,"confidence":"high"}]}. Coordinates must be normalized integers from 0 to 1000 relative to the full image. The rectangle must tightly cover only the visible face/head oval plus a small margin: forehead, eyes, nose, mouth, cheeks, chin, hairline, ears, and facial hair if present. Exclude neck, shoulders, torso, clothing, hands, microphones, signs, background, and sky. If the person is close to the camera, still return only the head/face area, not the upper body. If uncertain, prefer a smaller head-centered box over a large body box.
@@ -575,11 +591,13 @@ PROMPT;
 
     public function getEffectiveCreativeEnhancementPrompt(): string
     {
-        $prompt = trim($this->creativeEnhancementPrompt);
+        // Stored copies of earlier defaults (possibly saved with Windows line endings) follow the current default.
+        $prompt = trim(str_replace("\r\n", "\n", $this->creativeEnhancementPrompt));
         if (
             $prompt === '' ||
             $prompt === trim(self::LEGACY_CREATIVE_ENHANCEMENT_PROMPT) ||
-            $prompt === trim(self::JSON_CREATIVE_ENHANCEMENT_PROMPT)
+            $prompt === trim(self::JSON_CREATIVE_ENHANCEMENT_PROMPT) ||
+            $prompt === trim(self::PREVIOUS_CREATIVE_ENHANCEMENT_PROMPT)
         ) {
             return self::DEFAULT_CREATIVE_ENHANCEMENT_PROMPT;
         }

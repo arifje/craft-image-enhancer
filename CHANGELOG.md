@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.10.0 - 2026-12-10
+
+- Split Quick actions from Custom edit. **Quick actions** is its own button with only the preset buttons and an **Apply quick action** button; **Custom edit** shows only your own instruction field. The two are never combined in one request.
+- The default **Enhance** prompt now also removes overlays that are not part of the real scene: captions, subtitles, lower thirds, titles, logos, watermarks, channel bugs, stickers, timestamps, hashtags and screenshot interface elements. Text and logos that physically exist in the scene (signs, products, clothing) are kept. Sites that still have the previous default saved in their settings get the new default automatically; custom prompts and Utility overrides are unchanged.
+
 ## 3.9.0 - 2026-12-09
 
 - Add quick edits to Custom edit: one-click presets to remove logos and watermarks, overlaid text and captions, screenshot interface elements or background people, clean up clutter, reduce glare, fix lighting, restore an old photo, or add a soft background blur. Combine several and add your own instructions; the presets only describe the edit, the provider and approval flow are unchanged.

@@ -592,14 +592,15 @@
 	display: none;
 }
 
-/* Custom edit quick-edit presets */
+/* Quick actions (shown instead of the Custom edit text box) */
 .image-enhancer-cp-edit-presets-wrap {
 	display: grid;
 	gap: 6px;
 	margin-bottom: 12px;
 }
 
-.image-enhancer-cp-edit-presets-wrap[hidden] {
+.image-enhancer-cp-edit-presets-wrap[hidden],
+.image-enhancer-cp-custom-prompt-wrap[hidden] {
 	display: none;
 }
 

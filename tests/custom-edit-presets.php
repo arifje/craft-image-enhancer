@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Quick-edit preset checks for the control panel's Custom edit.
+// Quick action preset checks for the control panel.
 // Run: php tests/custom-edit-presets.php
 
 use arjanbrinkman\craftimageenhancer\models\Settings;
@@ -14,7 +14,7 @@ require __DIR__ . '/../vendor/craftcms/cms/src/Craft.php';
 $checks = 0;
 $check = static function(bool $valid, string $label) use (&$checks): void {
     if (!$valid) {
-        throw new RuntimeException('Custom edit preset check failed: ' . $label);
+        throw new RuntimeException('Quick action preset check failed: ' . $label);
     }
     $checks++;
 };
@@ -37,9 +37,8 @@ foreach (['remove-logos', 'remove-text', 'remove-screenshot-ui', 'remove-backgro
     $check(in_array($required, $values, true), $required . ' is offered');
 }
 
-// Every preset combined, plus a full-length own instruction, must stay within the 4000-character
-// custom edit limit the controller enforces, with room to spare for the editor's text.
+// Every quick action selected at once must stay within the 4000-character limit the controller enforces.
 $combined = implode("\n", array_column($presets, 'prompt'));
-$check(mb_strlen($combined) <= 3000, 'all presets combined leave room for the editor\'s own text');
+$check(mb_strlen($combined) <= 4000, 'all quick actions combined fit the instruction limit');
 
-echo "Passed {$checks} custom edit preset checks.\n";
+echo "Passed {$checks} quick action preset checks.\n";

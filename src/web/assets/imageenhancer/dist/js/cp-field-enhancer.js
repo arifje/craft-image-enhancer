@@ -726,11 +726,13 @@
 				'  </div>',
 				'  <div class="image-enhancer-cp-custom-edit" data-custom-edit-panel hidden>',
 				'    <div class="image-enhancer-cp-edit-presets-wrap" data-edit-presets-wrap hidden>',
-				'      <span class="image-enhancer-cp-edit-presets-label" id="image-enhancer-edit-presets-label">Quick edits <span>(combine as many as you need)</span></span>',
+				'      <span class="image-enhancer-cp-edit-presets-label" id="image-enhancer-edit-presets-label">Quick actions <span>(pick one or more)</span></span>',
 				'      <div class="image-enhancer-cp-edit-presets" role="group" aria-labelledby="image-enhancer-edit-presets-label" data-edit-presets></div>',
 				'    </div>',
-				'    <label for="image-enhancer-custom-prompt" data-custom-prompt-label>Custom edit instructions</label>',
-				'    <textarea id="image-enhancer-custom-prompt" class="text fullwidth" rows="3" maxlength="4000" placeholder="For example: Flip the image horizontally, or remove all persons." data-custom-prompt></textarea>',
+				'    <div class="image-enhancer-cp-custom-prompt-wrap" data-custom-prompt-wrap>',
+				'      <label for="image-enhancer-custom-prompt">Custom edit instructions</label>',
+				'      <textarea id="image-enhancer-custom-prompt" class="text fullwidth" rows="3" maxlength="4000" placeholder="For example: Flip the image horizontally, or remove all persons." data-custom-prompt></textarea>',
+				'    </div>',
 				'    <p>Only the requested edit is applied. The original dimensions and unrelated content are preserved where possible.</p>',
 				'  </div>',
 				'  <div class="image-enhancer-cp-format" data-format-panel hidden>',
@@ -787,6 +789,7 @@
 				'    <div class="image-enhancer-cp-actions">',
 				'      <button type="button" class="btn submit image-enhancer-cp-is-hidden" data-local-repair>Resize locally</button>',
 				'      <button type="button" class="btn submit" data-enhance>Enhance</button>',
+				'      <button type="button" class="btn image-enhancer-cp-is-hidden" data-open-quick-actions>Quick actions</button>',
 				'      <button type="button" class="btn" data-open-custom-edit>Custom edit</button>',
 				'      <button type="button" class="btn" data-open-format>Change format</button>',
 				'      <button type="button" class="btn" data-blur-faces>Blur faces</button>',
@@ -829,14 +832,18 @@
 			this.error = root.querySelector('[data-error]');
 			this.enhanceButton = root.querySelector('[data-enhance]');
 			this.customEditButton = root.querySelector('[data-open-custom-edit]');
+			this.quickActionsButton = root.querySelector('[data-open-quick-actions]');
 			this.applyCustomEditButton = root.querySelector('[data-apply-custom-edit]');
 			this.cancelCustomEditButton = root.querySelector('[data-cancel-custom-edit]');
 			this.customEditPanel = root.querySelector('[data-custom-edit-panel]');
 			this.customPromptInput = root.querySelector('[data-custom-prompt]');
 			this.editPresetsWrap = root.querySelector('[data-edit-presets-wrap]');
 			this.editPresets = root.querySelector('[data-edit-presets]');
-			this.customPromptLabel = root.querySelector('[data-custom-prompt-label]');
+			this.customPromptWrap = root.querySelector('[data-custom-prompt-wrap]');
 			this.selectedEditPresets = new Set();
+			this.hasQuickActions = false;
+			// 'custom' = free-text Custom edit, 'quick' = Quick actions. The two are never combined.
+			this.customEditKind = 'custom';
 			this.setupEditPresets();
 			this.openFormatButton = root.querySelector('[data-open-format]');
 			this.applyFormatButton = root.querySelector('[data-apply-format]');
@@ -880,7 +887,8 @@
 			this.range.addEventListener('input', () => this.updateComparison());
 			root.querySelector('[data-local-repair]').addEventListener('click', () => this.repairLocally());
 			root.querySelector('[data-enhance]').addEventListener('click', () => this.enhance());
-			root.querySelector('[data-open-custom-edit]').addEventListener('click', () => this.startCustomEditMode());
+			root.querySelector('[data-open-custom-edit]').addEventListener('click', () => this.startCustomEditMode(false, 'custom'));
+			this.quickActionsButton.addEventListener('click', () => this.startCustomEditMode(false, 'quick'));
 			root.querySelector('[data-apply-custom-edit]').addEventListener('click', () => this.applyCustomEdit());
 			root.querySelector('[data-cancel-custom-edit]').addEventListener('click', () => this.cancelCustomEditMode());
 			this.openFormatButton.addEventListener('click', () => this.startFormatMode());
@@ -1325,8 +1333,7 @@
 				button.addEventListener('click', () => this.toggleEditPreset(preset.value));
 				this.editPresets.append(button);
 			}
-			this.editPresetsWrap.hidden = false;
-			this.customPromptLabel.textContent = 'Your own instructions (optional with a quick edit)';
+			this.hasQuickActions = true;
 		}
 
 		toggleEditPreset(value) {
@@ -1352,23 +1359,28 @@
 			this.renderEditPresets();
 		}
 
-		// The selected quick edits (in list order) followed by the editor's own text.
+		// Quick actions send only the selected presets (in list order); a custom edit sends only the editor's own text.
 		composeCustomPrompt() {
-			const presets = Array.isArray(config.customEditPresets) ? config.customEditPresets : [];
-			const parts = presets
-				.filter((preset) => this.selectedEditPresets.has(preset.value))
-				.map((preset) => preset.prompt);
-			const ownText = this.customPromptInput.value.trim();
-			if (ownText) {
-				parts.push(ownText);
+			if (this.customEditKind !== 'quick') {
+				return this.customPromptInput.value.trim();
 			}
-			return parts.join('\n');
+			const presets = Array.isArray(config.customEditPresets) ? config.customEditPresets : [];
+			return presets
+				.filter((preset) => this.selectedEditPresets.has(preset.value))
+				.map((preset) => preset.prompt)
+				.join('\n');
 		}
 
-		startCustomEditMode(preservePrompt = false) {
+		isQuickAction() {
+			return this.operation === 'customEnhance' && this.customEditKind === 'quick';
+		}
+
+		startCustomEditMode(preservePrompt = false, kind = this.customEditKind) {
 			if (this.uploadRepair) {
 				return;
 			}
+			const isQuick = kind === 'quick' && this.hasQuickActions;
+			this.customEditKind = isQuick ? 'quick' : 'custom';
 
 			this.clearError();
 			this.hideVideoMode(false);
@@ -1379,11 +1391,14 @@
 				this.clearEditPresets();
 			}
 			this.isCustomEditMode = true;
+			this.editPresetsWrap.hidden = !isQuick;
+			this.customPromptWrap.hidden = isQuick;
+			this.applyCustomEditButton.textContent = isQuick ? 'Apply quick action' : 'Apply edit';
 			this.customEditPanel.hidden = false;
 			this.providerControls.hidden = !config.providerChoiceEnabled;
 			this.setActionState('customEdit');
 			this.setStatus('', false);
-			(this.editPresets.querySelector('[data-edit-preset]') || this.customPromptInput).focus();
+			(isQuick ? this.editPresets.querySelector('[data-edit-preset]') : this.customPromptInput).focus();
 		}
 
 		cancelCustomEditMode() {
@@ -1412,15 +1427,15 @@
 				return;
 			}
 
+			const isQuick = this.customEditKind === 'quick';
 			const customPrompt = this.composeCustomPrompt();
 			if (!customPrompt) {
-				this.showError(new Error(this.editPresetsWrap.hidden ? 'Enter instructions for the custom edit.' : 'Choose a quick edit or enter instructions for the custom edit.'));
-				this.customPromptInput.focus();
+				this.showError(new Error(isQuick ? 'Choose at least one quick action.' : 'Enter instructions for the custom edit.'));
+				(isQuick ? this.editPresets.querySelector('[data-edit-preset]') : this.customPromptInput).focus();
 				return;
 			}
 			if (customPrompt.length > 4000) {
-				this.showError(new Error('The combined instructions are too long. Choose fewer quick edits or shorten your text.'));
-				this.customPromptInput.focus();
+				this.showError(new Error(isQuick ? 'Too many quick actions at once. Choose fewer.' : 'The instructions are too long.'));
 				return;
 			}
 
@@ -2175,7 +2190,7 @@
 						? 'Video generation failed.'
 						: (this.isBlurOperation()
 						? 'Face blur failed.'
-						: (this.operation === 'reformat' ? 'Format change failed.' : (this.isCustomEnhancement() ? 'Custom edit failed.' : 'Enhancement failed.')));
+						: (this.operation === 'reformat' ? 'Format change failed.' : (this.isCustomEnhancement() ? (this.isQuickAction() ? 'Quick action failed.' : 'Custom edit failed.') : 'Enhancement failed.')));
 					throw new Error(response.message || response.previousError || fallback);
 				}
 
@@ -2311,7 +2326,7 @@
 				if (window.Craft?.cp) {
 					const notice = this.isBlurOperation()
 						? 'Blurred image saved.'
-						: (this.operation === 'reformat' ? 'Image format changed.' : (this.isCustomEnhancement() ? 'Custom edit saved.' : 'Enhanced image saved.'));
+						: (this.operation === 'reformat' ? 'Image format changed.' : (this.isCustomEnhancement() ? (this.isQuickAction() ? 'Quick action saved.' : 'Custom edit saved.') : 'Enhanced image saved.'));
 					Craft.cp.displayNotice(notice);
 				}
 				this.close();
@@ -2399,6 +2414,7 @@
 		setBusy(isBusy, label = '', includeCounter = false) {
 			this.enhanceButton.disabled = isBusy;
 			this.customEditButton.disabled = isBusy;
+			this.quickActionsButton.disabled = isBusy;
 			this.openFormatButton.disabled = isBusy;
 			this.applyFormatButton.disabled = isBusy;
 			this.cancelFormatButton.disabled = isBusy;
@@ -2426,6 +2442,7 @@
 			this.localRepairButton.disabled = isProcessing || !this.uploadRepair?.repairable;
 			this.enhanceButton.disabled = isProcessing;
 			this.customEditButton.disabled = true;
+			this.quickActionsButton.disabled = true;
 			this.openFormatButton.disabled = true;
 			this.applyFormatButton.disabled = true;
 			this.cancelFormatButton.disabled = true;
@@ -2452,6 +2469,7 @@
 			this.closeButton.disabled = isProcessing;
 			this.enhanceButton.disabled = true;
 			this.customEditButton.disabled = true;
+			this.quickActionsButton.disabled = true;
 			this.openFormatButton.disabled = true;
 			this.applyFormatButton.disabled = true;
 			this.cancelFormatButton.disabled = true;
@@ -2479,6 +2497,7 @@
 				this.toggleButton(this.localRepairButton, state !== 'idle');
 				this.toggleButton(this.enhanceButton, state !== 'idle');
 				this.toggleButton(this.customEditButton, true);
+				this.toggleButton(this.quickActionsButton, true);
 				this.toggleButton(this.applyCustomEditButton, true);
 				this.toggleButton(this.cancelCustomEditButton, true);
 				this.toggleButton(this.openFormatButton, true);
@@ -2503,6 +2522,7 @@
 
 			this.toggleButton(this.enhanceButton, state !== 'idle');
 			this.toggleButton(this.customEditButton, state !== 'idle');
+			this.toggleButton(this.quickActionsButton, state !== 'idle' || !this.hasQuickActions);
 			this.toggleButton(this.applyCustomEditButton, state !== 'customEdit');
 			this.toggleButton(this.cancelCustomEditButton, state !== 'customEdit');
 			this.toggleButton(this.openFormatButton, state !== 'idle');
