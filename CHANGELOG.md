@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.11.1 - 2026-12-17
+
+- Fix the Enhance button rejecting still WebP assets in enabled control panel fields. Editing uses temporary PNG copies and saves back to WebP with the original asset ID and filename.
+- Explain when an animated WebP needs a still frame or the server lacks WebP support.
+
 ## 3.11.0 - 2026-12-10
 
 - Add an **Edit Enhance prompt** link below the Enhance button in the Image Enhancer window. It opens **Utilities → Image Enhancer** in a new tab at the AI enhancement prompt override. Only users who can open that utility see the link; users who are not admins see **View Enhance prompt** because only admins can change the override.

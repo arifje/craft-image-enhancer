@@ -16,9 +16,9 @@ class EditorImageHelper
         if ($bytes <= 0 || $bytes > self::MAX_BYTES) {
             return 'The edited image must be smaller than 25 MB.';
         }
-        if ($info === null || !in_array($info['mime'], ['image/jpeg', 'image/png'], true)
+        if ($info === null || !in_array($info['mime'], ImageHelper::SOURCE_TYPES, true)
             || $info['mime'] !== ImageHelper::normalizeMimeType($mime)) {
-            return 'The edited image must use the original JPEG or PNG format.';
+            return 'The image format does not match the expected format.';
         }
         $w = $info['width'];
         $h = $info['height'];

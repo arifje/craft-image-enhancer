@@ -83,14 +83,15 @@ class ArticleImageEnhancementJob extends BaseJob implements RetryableJobInterfac
             }
 
             $asset = Craft::$app->getAssets()->getAssetById($this->assetId);
-            if (!$asset instanceof Asset || !$this->isSupportedImageAsset($asset)) {
+            if (!$asset instanceof Asset || !EditorSource::supports($asset)) {
                 throw new \RuntimeException('Asset not found or unsupported.');
             }
 
             AssetHelper::requireJobPermission($asset, $this->userId, $this->uploadRepairToken);
 
             $source = EditorSource::resolve($asset, (int) $this->userId, $this->sourceToken);
-            $localPath = FileHelper::copyAssetToTemp($source);
+            $localPath = EditorSource::workingCopy($source);
+            $asset = AssetHelper::processingAsset($asset);
 
             $editorTransform = null;
             if ($this->isReformat()) {
@@ -264,12 +265,6 @@ class ArticleImageEnhancementJob extends BaseJob implements RetryableJobInterfac
     private function isCustomEnhancement(): bool
     {
         return trim((string) $this->customPrompt) !== '';
-    }
-
-    private function isSupportedImageAsset(Asset $asset): bool
-    {
-        return $asset->kind === Asset::KIND_IMAGE &&
-            in_array($asset->mimeType, ['image/jpeg', 'image/jpg', 'image/png'], true);
     }
 
     private function updateStatus(string $status, float $progress, string $progressLabel, array $extra = []): void

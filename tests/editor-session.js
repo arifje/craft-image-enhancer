@@ -74,5 +74,20 @@ const Editor = context.window.ImageEnhancerEditor;
     const cropped = editor.doc.snapshot();
     editor.doc.undo(); assert.equal(editor.doc.width, 800); assert.equal(editor.sourcePayload().sourceToken, 'first');
     editor.doc.redo(); assert.equal(editor.doc.snapshot(), cropped);
+    // WebP is transported as a lossless PNG, even in browsers without a WebP encoder.
+    context.FormData = class extends Map { append(key, value) { this.set(key, value); } };
+    editor.render = () => {};
+    editor.canvas = { toBlob(done, type) { done({ type, size: 1024 }); } };
+    let uploaded;
+    Object.assign(editor.host, {
+        clearError() {}, editorSaved() {},
+        async request(action, form) { assert.equal(action, 'saveEditor'); uploaded = form.get('image').type; },
+    });
+    for (const [mimeType, expected] of [['image/webp', 'image/png'], ['image/png', 'image/png'], ['image/jpeg', 'image/jpeg']]) {
+        editor.host.assetInfo = { mimeType };
+        uploaded = null;
+        await editor.export(true);
+        assert.equal(uploaded, expected);
+    }
     console.log('Editor session regression checks passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -124,7 +124,7 @@ When this mode is enabled, the settings page shows all provider API key and mode
 
 ### Control Panel Asset Fields
 
-The plugin adds a compact **Enhance** button below JPEG/PNG assets in enabled Craft asset fields. It opens a resizable image editor with light and dark workspace themes, a tool rail, a layer list, and a transform inspector.
+The plugin adds a compact **Enhance** button for JPEG, PNG and still WebP assets in enabled Craft asset fields. It opens a resizable image editor with light and dark workspace themes, a tool rail, a layer list, and a transform inspector.
 
 - The **Layers** / **AI tools** tab you click is remembered in this browser across editor sessions and page reloads. AI results return to your chosen tab; automatic processing/tool switches do not change that preference.
 - Switch themes with the sun button in the editor header. Your choice is remembered in this browser; dark remains the default. Theme changes do not affect exported image pixels.
@@ -133,7 +133,7 @@ The plugin adds a compact **Enhance** button below JPEG/PNG assets in enabled Cr
 - Drag layers to move them or use the inspector for exact position, size, rotation, color, and opacity. Drag the corner handle to resize; hold Shift to preserve proportions.
 - Duplicate, reorder, hide, lock, or delete layers, with undo/redo for document changes. Blur affects the image and visible layers beneath it.
 - Zoom, fit, pan, maximize, or drag the bottom-right corner to resize the modal. Drag the left edge of the side panel to make it wider or narrower (arrow keys work when the edge is focused; double-click resets it); the width is remembered in the browser. Keyboard shortcuts include V/H/R/O/T/B for tools, arrows to nudge (Shift for 10 pixels), and Cmd/Ctrl+Z, Shift+Z, D, and S for undo, redo, duplicate, and save.
-- **Download image** exports the current composition. **Save image** flattens it into the original JPEG/PNG format and replaces the existing Craft asset file. Asset IDs and relations are preserved; dimensions change only when you apply a new format. Layers are temporary and are not retained after saving or closing.
+- **Download image** exports the current composition. **Save image** flattens it into the original JPEG, PNG or WebP format and replaces the existing Craft asset file. Asset IDs and relations are preserved; dimensions change only when you apply a new format. Layers are temporary and are not retained after saving or closing.
 
 The **AI tools** tab supports enhancement, quick actions, custom edits, automatic face blur and format changes in the same editing session. Each completed result becomes the current base image automatically; the next AI edit uses that result. Shapes, text, imported images and local blur layers remain editable above it. **Undo/Redo** steps through AI results, layer edits and format changes, restoring canvas dimensions and choosing the base image for the next AI operation. The original asset stays unchanged until you click **Save image** once to flatten and save the complete composition. Failed or canceled operations retain the previous composition. Video results remain download-only and require saving pending image edits first.
 
@@ -148,6 +148,8 @@ The **Quick actions** button opens a set of toggle buttons with ready-made edits
 The **Blur faces** action uses the ChatGPT/OpenAI API key to detect face/head bounding boxes and then applies a fragmented oval anonymization mask locally with Imagick. The **Custom blur** action activates the editor's local blur layer tool, so regions can be moved, resized, reordered or removed without another AI request. Automatic face blur creates a temporary result and adds it to the session history. Accepted previews are cleaned up when the editor closes, subject to asset deletion permissions. Abandoned previews older than 24 hours are removed during Craft's garbage collection. AI source previews remain available for one hour; if a source expires, the editor reports it without reverting to the original. The browser composition can still be saved or downloaded.
 
 The AI action endpoints are control-panel only and require the **Use AI image tools** permission.
+
+WebP editing requires WebP support in Craft’s image driver on both the web server and queue worker. The editor uses PNG for temporary previews and browser uploads, then encodes WebP when you save or keep the result. Browsers without WebP export support download a PNG. For animated WebP files, select a still frame first.
 
 #### Change format
 

@@ -64,6 +64,6 @@ final class StorageAccess
         }
         $info = posix_getpwuid(posix_geteuid());
 
-        return is_array($info) ? ($info['name'] ?? null) : null;
+        return is_array($info) ? $info['name'] : null;
     }
 }

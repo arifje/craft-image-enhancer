@@ -70,7 +70,7 @@ class ArticleImageFaceBlurJob extends BaseJob implements RetryableJobInterface
             }
 
             $asset = Craft::$app->getAssets()->getAssetById($this->assetId);
-            if (!$asset instanceof Asset || !$this->isSupportedImageAsset($asset)) {
+            if (!$asset instanceof Asset || !EditorSource::supports($asset)) {
                 throw new \RuntimeException('Asset not found or unsupported.');
             }
             AssetHelper::requireJobPermission($asset, $this->userId, $this->uploadRepairToken);
@@ -80,7 +80,8 @@ class ArticleImageFaceBlurJob extends BaseJob implements RetryableJobInterface
             }
 
             $source = EditorSource::resolve($asset, (int) $this->userId, $this->sourceToken);
-            $localPath = FileHelper::copyAssetToTemp($source);
+            $localPath = EditorSource::workingCopy($source);
+            $asset = AssetHelper::processingAsset($asset);
 
             if ($this->useManualFaces) {
                 $this->updateStatus('running', 0.2, 'Preparing manual blur areas', [
@@ -348,12 +349,6 @@ class ArticleImageFaceBlurJob extends BaseJob implements RetryableJobInterface
         $draw->clear();
 
         return $mask;
-    }
-
-    private function isSupportedImageAsset(Asset $asset): bool
-    {
-        return $asset->kind === Asset::KIND_IMAGE &&
-            in_array($asset->mimeType, ['image/jpeg', 'image/jpg', 'image/png'], true);
     }
 
     private function appendCacheBuster(?string $url): ?string

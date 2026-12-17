@@ -15,6 +15,9 @@ class ImageHelper
     // Const Properties
     // =========================================================================
 
+    /** Still image formats accepted by the editor and image processing tools. */
+    public const SOURCE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     /** Longest edge of the copy sent to the model for quality checks and face detection. */
     public const ANALYSIS_MAX_DIMENSION = 2048;
     public const ANALYSIS_JPEG_QUALITY = 85;
@@ -43,6 +46,19 @@ class ImageHelper
             'image/x-png' => 'image/png',
             default => $mimeType,
         };
+    }
+
+    /** VP8X signals animation in bit 1 of its first payload byte. */
+    public static function webpError(string $header): ?string
+    {
+        if (strlen($header) < 21 || substr($header, 0, 4) !== 'RIFF' || substr($header, 8, 4) !== 'WEBP') {
+            return 'Could not read the WebP image.';
+        }
+        if (substr($header, 12, 4) === 'VP8X' && (ord($header[20]) & 0x02)) {
+            return 'Choose a still frame for this animated WebP image.';
+        }
+
+        return null;
     }
 
     /**
@@ -107,7 +123,7 @@ class ImageHelper
         if ($info === null) {
             return 'the file is not a readable image';
         }
-        if (!in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        if (!in_array($info['mime'], self::SOURCE_TYPES, true)) {
             return 'unsupported image type ' . ($info['mime'] !== '' ? $info['mime'] : 'unknown');
         }
         if ($expectedMimeType !== null && $info['mime'] !== self::normalizeMimeType($expectedMimeType)) {

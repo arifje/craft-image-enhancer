@@ -3,6 +3,7 @@
 namespace arjanbrinkman\craftimageenhancer\jobs;
 
 use arjanbrinkman\craftimageenhancer\helpers\AssetHelper;
+use arjanbrinkman\craftimageenhancer\helpers\EditorSource;
 use arjanbrinkman\craftimageenhancer\helpers\FileHelper;
 use arjanbrinkman\craftimageenhancer\helpers\HttpHelper;
 use arjanbrinkman\craftimageenhancer\helpers\JobStatus;
@@ -44,13 +45,14 @@ class ArticleImageVideoJob extends BaseJob implements RetryableJobInterface
             }
 
             $asset = Craft::$app->getAssets()->getAssetById($this->assetId);
-            if (!$asset instanceof Asset || !$this->isSupportedImageAsset($asset)) {
+            if (!$asset instanceof Asset || !EditorSource::supports($asset)) {
                 throw new \RuntimeException('Asset not found or unsupported.');
             }
 
             AssetHelper::requireJobPermission($asset, $this->userId);
 
-            $localPath = FileHelper::copyAssetToTemp($asset);
+            $localPath = EditorSource::workingCopy($asset);
+            $asset = AssetHelper::processingAsset($asset);
 
             $service = ImageEnhancer::getInstance()->aiVideoGeneration;
             $videoPath = $service->createVideoToTempFile(
@@ -125,12 +127,6 @@ class ArticleImageVideoJob extends BaseJob implements RetryableJobInterface
     public function canRetry($attempt, $error): bool
     {
         return false;
-    }
-
-    private function isSupportedImageAsset(Asset $asset): bool
-    {
-        return $asset->kind === Asset::KIND_IMAGE &&
-            in_array($asset->mimeType, ['image/jpeg', 'image/jpg', 'image/png'], true);
     }
 
     private function updateStatus(string $status, float $progress, string $progressLabel, array $extra = []): void

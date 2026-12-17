@@ -420,7 +420,10 @@
 			this.saving = true; this.host.closeButton.disabled = true; this.refresh(); this.host.clearError();
 			try {
 				this.render();
-				const mime = this.host.assetInfo?.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+				// Send lossless PNG for WebP edits. The server encodes WebP once on replacement.
+				const type = this.host.assetInfo?.mimeType;
+				const mime = type === 'image/webp' && !save ? 'image/webp'
+					: ['image/webp', 'image/png'].includes(type) ? 'image/png' : 'image/jpeg';
 				const blob = await new Promise((resolve, reject) => this.canvas.toBlob((value) => value ? resolve(value) : reject(new Error('Could not export the image.')), mime, 0.95));
 				if (this.disposed) return;
 				if (blob.size > 25 * 1024 * 1024) throw new Error('The edited image exceeds the 25 MB save limit.');
@@ -432,7 +435,8 @@
 					if (this.exportLink) { URL.revokeObjectURL(this.exportLink.href); this.urls.delete(this.exportLink.href); this.exportLink.remove(); }
 					const url = URL.createObjectURL(blob); this.urls.add(url);
 					this.exportLink = el('a', 'ie-export-link', 'Download file'); this.exportLink.href = url;
-					this.exportLink.download = 'edited-' + (this.host.assetInfo?.filename || (mime === 'image/png' ? 'image.png' : 'image.jpg'));
+					const filename = this.host.assetInfo?.filename || 'image.jpg';
+					this.exportLink.download = 'edited-' + (blob.type === 'image/png' ? filename.replace(/\.[^.]+$/, '.png') : filename);
 					this.root.querySelector('.image-enhancer-cp-feedback').append(this.exportLink);
 					this.host.setStatus('Export ready.', false); this.exportLink.click();
 				}

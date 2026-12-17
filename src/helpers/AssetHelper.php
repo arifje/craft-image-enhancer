@@ -21,6 +21,17 @@ class AssetHelper
     // Public Methods
     // =========================================================================
 
+    /** WebP inputs produce PNG candidates. Preserve the source record and its file metadata. */
+    public static function processingAsset(Asset $source): Asset
+    {
+        if ($source->getMimeType() === 'image/webp') {
+            $source = clone $source;
+            $source->setFilename($source->getFilename(false) . '.png');
+            $source->setMimeType('image/png');
+        }
+        return $source;
+    }
+
     /** Rechecks the initiating editor's access when a queued operation starts. */
     public static function requireJobPermission(Asset $asset, ?int $userId, ?string $repairToken = null): void
     {

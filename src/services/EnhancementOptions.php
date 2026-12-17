@@ -4,6 +4,7 @@ namespace arjanbrinkman\craftimageenhancer\services;
 
 use arjanbrinkman\craftimageenhancer\exceptions\EnhancementException;
 use arjanbrinkman\craftimageenhancer\helpers\EnhancementPolicy;
+use arjanbrinkman\craftimageenhancer\helpers\ImageHelper;
 use arjanbrinkman\craftimageenhancer\helpers\ReformatHelper;
 use arjanbrinkman\craftimageenhancer\ImageEnhancer;
 use arjanbrinkman\craftimageenhancer\models\Settings;
@@ -12,7 +13,7 @@ use arjanbrinkman\craftimageenhancer\models\Settings;
 class EnhancementOptions
 {
     /** Still images accepted by the MCP image pipeline. */
-    public const SOURCE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    public const SOURCE_TYPES = ImageHelper::SOURCE_TYPES;
 
     /** Credential-free discovery; a key's presence only determines provider availability. */
     public function all(): array

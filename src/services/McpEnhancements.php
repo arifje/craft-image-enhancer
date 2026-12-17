@@ -466,7 +466,7 @@ class McpEnhancements extends Component
                 if ($source->mimeType === 'image/webp') {
                     $convertedPath = FileHelper::createTempPath('png');
                     Craft::$app->getImages()->loadImage($sourcePath)->saveAs($convertedPath);
-                    $source = $this->outputSource($source);
+                    $source = AssetHelper::processingAsset($source);
                     $this->validateSourceFile($convertedPath, $source);
                 }
                 $generated = $this->generate($request, $source, $convertedPath ?? $sourcePath);
@@ -596,7 +596,7 @@ class McpEnhancements extends Component
     /** Save asset and request binding in the same DB transaction, preserving the source file. */
     private function saveResult(string $id, array $request, Asset $source, string $path, User $user): Asset
     {
-        $source = $this->outputSource($source);
+        $source = AssetHelper::processingAsset($source);
         $folder = EnhancementDrafts::folder($request['folderId'], $user);
         $copy = FileHelper::createTempPathForAsset($source);
         if (!copy($path, $copy)) {
@@ -689,7 +689,7 @@ class McpEnhancements extends Component
             if ((int)$row['userId'] !== (int)$user->id || !isset($parent['width'], $parent['height'])) {
                 throw new EnhancementException('The temporary source is unavailable.');
             }
-            $source = clone $this->outputSource($this->requestSource($parent, $user, $depth + 1));
+            $source = clone AssetHelper::processingAsset($this->requestSource($parent, $user, $depth + 1));
             $source->width = $parent['width'];
             $source->height = $parent['height'];
             $source->size = 0;
@@ -735,27 +735,17 @@ class McpEnhancements extends Component
         }
         if ($info['mime'] === 'image/webp') {
             $header = file_get_contents($path, false, null, 0, 21);
-            if (is_string($header) && strlen($header) === 21 && substr($header, 12, 4) === 'VP8X' && (ord($header[20]) & 0x02)) {
-                throw new EnhancementException('Choose a still frame for this animated WebP image.');
+            $error = ImageHelper::webpError((string) $header);
+            if ($error !== null) {
+                throw new EnhancementException($error);
             }
         }
-    }
-
-    /** WebP inputs produce PNG candidates. Preserve the source record and its file metadata. */
-    private function outputSource(Asset $source): Asset
-    {
-        if ($source->mimeType === 'image/webp') {
-            $source = clone $source;
-            $source->filename = pathinfo($source->filename, PATHINFO_FILENAME) . '.png';
-            $source->setMimeType('image/png');
-        }
-        return $source;
     }
 
     /** Assert exact encoded dimensions, never a model's claim or prompt. */
     private function validateOutput(string $path, array $request, Asset $source): void
     {
-        $source = $this->outputSource($source);
+        $source = AssetHelper::processingAsset($source);
         $info = ImageHelper::getImageInfo($path);
         if (!$info || $info['width'] !== $request['width'] || $info['height'] !== $request['height'] || EditorImageHelper::validate($info, (int) filesize($path), $request['width'], $request['height'], (string) $source->mimeType) !== null) {
             throw new EnhancementException('The result does not have the exact requested dimensions or valid image bytes.');
@@ -765,7 +755,7 @@ class McpEnhancements extends Component
     /** Private, server-side durable output location. */
     private function outputPath(string $id, Asset $source): string
     {
-        return Craft::$app->getPath()->getStoragePath() . '/image-enhancer/mcp/' . $id . '/result.' . ($this->outputSource($source)->mimeType === 'image/png' ? 'png' : 'jpg');
+        return Craft::$app->getPath()->getStoragePath() . '/image-enhancer/mcp/' . $id . '/result.' . (AssetHelper::processingAsset($source)->mimeType === 'image/png' ? 'png' : 'jpg');
     }
 
     /** Read one request without disclosing filesystem paths or provider credentials. */

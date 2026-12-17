@@ -2,6 +2,7 @@
 
 namespace arjanbrinkman\craftimageenhancer\controllers;
 
+use arjanbrinkman\craftimageenhancer\helpers\AssetHelper;
 use arjanbrinkman\craftimageenhancer\helpers\EditorImageHelper;
 use arjanbrinkman\craftimageenhancer\helpers\EditorSource;
 use arjanbrinkman\craftimageenhancer\helpers\FileHelper as EditorFileHelper;
@@ -73,7 +74,7 @@ class ArticleImageController extends Controller
 
         $asset = $this->getPostedAsset();
         if (!$asset instanceof Asset) {
-            return $this->asJsonFailure('Asset not found or unsupported.');
+            return $this->unsupportedAssetResponse();
         }
         if (!$this->canSaveAsset($asset)) {
             return $this->asJsonFailure('You do not have permission to enhance this asset.');
@@ -147,7 +148,7 @@ class ArticleImageController extends Controller
         $asset = $this->getPostedAsset();
         $user = Craft::$app->getUser()->getIdentity();
         if (!$asset instanceof Asset || !$user) {
-            return $this->asJsonFailure('Asset not found or unsupported.');
+            return $this->unsupportedAssetResponse();
         }
         if (!$this->canSaveAsset($asset) || !$this->canReplaceAssetFile($asset, $user)) {
             return $this->asJsonFailure('You do not have permission to replace this image.');
@@ -240,7 +241,7 @@ class ArticleImageController extends Controller
 
         $asset = $this->getPostedAsset();
         if (!$asset instanceof Asset) {
-            return $this->asJsonFailure('Asset not found or unsupported.');
+            return $this->unsupportedAssetResponse();
         }
         if (!$this->canSaveAsset($asset)) {
             return $this->asJsonFailure('You do not have permission to create a video from this asset.');
@@ -333,7 +334,7 @@ class ArticleImageController extends Controller
 
         $asset = $this->getPostedAsset();
         if (!$asset instanceof Asset) {
-            return $this->asJsonFailure('Asset not found or unsupported.');
+            return $this->unsupportedAssetResponse();
         }
         if (!$this->canSaveAsset($asset)) {
             return $this->asJsonFailure('You do not have permission to blur faces in this asset.');
@@ -487,10 +488,15 @@ class ArticleImageController extends Controller
 
         $asset = $this->getPostedAsset();
         if (!$asset instanceof Asset) {
-            return $this->asJsonFailure('Asset not found or unsupported.');
+            return $this->unsupportedAssetResponse();
         }
         if (!$this->canSaveAsset($asset)) {
             return $this->asJsonFailure('You do not have permission to enhance this asset.');
+        }
+
+        $error = EditorSource::webpError($asset);
+        if ($error !== null) {
+            return $this->asJsonFailure($error);
         }
 
         return $this->asJson([
@@ -515,7 +521,7 @@ class ArticleImageController extends Controller
         $this->requireLogin();
         $asset = Craft::$app->getAssets()->getAssetById((int) Craft::$app->getRequest()->getQueryParam('assetId'));
         $user = Craft::$app->getUser()->getIdentity();
-        if (!$user || !$this->isSupportedImageAsset($asset) || !$asset->canView($user) || !$asset->canSave($user)) {
+        if (!$user || !EditorSource::supports($asset) || !$asset->canView($user) || !$asset->canSave($user)) {
             throw new NotFoundHttpException('Image not found.');
         }
         $response = Craft::$app->getResponse()->sendStreamAsFile($asset->getStream(), $asset->filename, [
@@ -546,7 +552,8 @@ class ArticleImageController extends Controller
         }
         $info = ImageHelper::getImageInfo($upload->tempName);
         $error = EditorImageHelper::validate(
-            $info, (int) filesize($upload->tempName), (int) $asset->width, (int) $asset->height, $asset->mimeType, true,
+            $info, (int) filesize($upload->tempName), (int) $asset->width, (int) $asset->height,
+            AssetHelper::processingAsset($asset)->getMimeType(), true,
         );
         if ($error !== null) {
             return $this->asJsonFailure($error);
@@ -579,12 +586,20 @@ class ArticleImageController extends Controller
                     return $this->asJsonFailure('The AI preview expired. Download your edit and reopen the editor.');
                 }
             }
-            $tempPath = EditorFileHelper::createTempPathForAsset($asset);
+            $error = EditorSource::webpError($asset);
+            if ($error !== null) {
+                return $this->asJsonFailure($error);
+            }
+            $tempPath = EditorFileHelper::createTempPath($info['mime'] === 'image/png' ? 'png' : 'jpg');
             if (!$upload->saveAs($tempPath)) {
                 throw new \RuntimeException('Could not store the editor upload.');
             }
             // Decode and re-encode instead of trusting browser bytes or file metadata.
-            ImageHelper::fitWithin($tempPath, $asset->mimeType, $info['width'], $info['height'], 95);
+            if ($asset->mimeType === 'image/webp') {
+                $tempPath = EditorSource::webpReplacement($tempPath);
+            } else {
+                ImageHelper::fitWithin($tempPath, $asset->mimeType, $info['width'], $info['height'], 95);
+            }
             ImageEnhancer::suppressAssetQueue(
                 static fn() => Craft::$app->getAssets()->replaceAssetFile($asset, $tempPath, $asset->filename),
             );
@@ -617,7 +632,7 @@ class ArticleImageController extends Controller
         }
 
         $asset = Craft::$app->getAssets()->getAssetById($assetId);
-        if (!$this->isSupportedImageAsset($asset) || !$this->canSaveAsset($asset)) {
+        if (!EditorSource::supports($asset) || !$this->canSaveAsset($asset)) {
             return $this->asJsonFailure('You do not have permission to view this enhancement status.');
         }
 
@@ -706,8 +721,8 @@ class ArticleImageController extends Controller
 
         if (
             !$user ||
-            !$this->isSupportedImageAsset($asset) ||
-            !$this->isSupportedImageAsset($previewAsset) ||
+            !EditorSource::supports($asset) ||
+            !EditorSource::supports($previewAsset) ||
             $status === null ||
             !self::isPreviewBoundToStatus($status, (int) $asset->id, (int) $previewAsset->id) ||
             !$this->canSaveAsset($asset) ||
@@ -747,7 +762,7 @@ class ArticleImageController extends Controller
         $status = $this->getOwnedStatus((string) $request->getQueryParam('statusKey'));
 
         if (
-            !$this->isSupportedImageAsset($asset) ||
+            !EditorSource::supports($asset) ||
             !$this->canSaveAsset($asset) ||
             $status === null ||
             (int) ($status['assetId'] ?? 0) !== $assetId ||
@@ -925,7 +940,14 @@ class ArticleImageController extends Controller
 
         $tempPath = null;
         try {
+            $error = EditorSource::webpError($asset);
+            if ($error !== null) {
+                return $this->asJsonFailure($error);
+            }
             $tempPath = $previewAsset->getCopyOfFile();
+            if ($asset->mimeType === 'image/webp') {
+                $tempPath = EditorSource::webpReplacement($tempPath);
+            }
 
             ImageEnhancer::suppressAssetQueue(
                 static fn() => Craft::$app->getAssets()->replaceAssetFile($asset, $tempPath, $asset->filename),
@@ -1074,6 +1096,12 @@ class ArticleImageController extends Controller
         }
     }
 
+    /** Tell editors which formats they can select without disclosing inaccessible assets. */
+    private function unsupportedAssetResponse(): Response
+    {
+        return $this->asJsonFailure(Craft::t('craft-image-enhancer', 'Choose an available JPEG, PNG or still WebP image.'));
+    }
+
     private function getPostedAsset(): ?Asset
     {
         $assetId = (int) Craft::$app->getRequest()->getBodyParam('assetId');
@@ -1082,7 +1110,7 @@ class ArticleImageController extends Controller
         }
 
         $asset = Craft::$app->getAssets()->getAssetById($assetId);
-        if (!$this->isSupportedImageAsset($asset)) {
+        if (!EditorSource::supports($asset)) {
             return null;
         }
 
@@ -1097,18 +1125,11 @@ class ArticleImageController extends Controller
         }
 
         $asset = Craft::$app->getAssets()->getAssetById($previewId);
-        if (!$this->isSupportedImageAsset($asset)) {
+        if (!EditorSource::supports($asset)) {
             return null;
         }
 
         return $asset;
-    }
-
-    private function isSupportedImageAsset(?Asset $asset): bool
-    {
-        return $asset instanceof Asset &&
-            $asset->kind === 'image' &&
-            in_array($asset->mimeType, ['image/jpeg', 'image/jpg', 'image/png'], true);
     }
 
     private function canSaveAsset(Asset $asset): bool
